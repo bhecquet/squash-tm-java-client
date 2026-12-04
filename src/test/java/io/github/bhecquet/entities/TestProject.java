@@ -600,4 +600,47 @@ public class TestProject extends SquashTMTest {
             project.bindCustomField("FOO", "CAMPAIGN");
         }
     }
+
+    private Project project6() {
+        return new Project(SERVER_URL + "/projects/6", "project", 6, "foo");
+    }
+
+    @Test
+    public void testProjectDetails() {
+        createServerMock("GET", "/projects/6", 200, "{\"_type\":\"project\",\"id\":6,\"description\":\"<p>desc</p>\",\"label\":\"my label\",\"name\":\"foo\"," +
+                "\"_links\":{\"self\":{\"href\":\"" + SERVER_URL + "/projects/6\"}}}");
+        Project project = project6();
+        project.completeDetails();
+        Assert.assertEquals(project.getLabel(), "my label");
+        Assert.assertEquals(project.getDescription(), "<p>desc</p>");
+    }
+
+    @Test
+    public void testProjectFromJsonReadsLabel() {
+        Project project = Project.fromJson(new JSONObject("{\"_type\":\"project\",\"id\":6,\"label\":\"l\",\"name\":\"foo\"," +
+                "\"_links\":{\"self\":{\"href\":\"" + SERVER_URL + "/projects/6\"}}}"));
+        Assert.assertEquals(project.getLabel(), "l");
+        Assert.assertEquals(project.getDescription(), "");
+    }
+
+    @Test
+    public void testTestCaseCount() {
+        createServerMock("GET", "/projects/6/test-cases?size=1", 200, "{\"page\":{\"size\":1,\"totalElements\":415,\"totalPages\":415,\"number\":0}}");
+        Assert.assertEquals(project6().getTestCaseCount(), 415);
+    }
+
+    @Test
+    public void testProjectMembers() {
+        createServerMock("GET", "/projects/6/permissions", 200, "{\"content\":{" +
+                "\"project_viewer\":[{\"_type\":\"user\",\"id\":12,\"login\":\"S057684\"}]," +
+                "\"advanced_tester\":[{\"_type\":\"team\",\"id\":54,\"name\":\"team1\"}]}}");
+        List<ProjectMember> members = project6().getMembers();
+        Assert.assertEquals(members.size(), 2);
+        ProjectMember user = members.stream().filter(ProjectMember::isUser).findFirst().get();
+        Assert.assertEquals(user.getRole(), "project_viewer");
+        Assert.assertEquals(user.getName(), "S057684");
+        ProjectMember team = members.stream().filter(m -> !m.isUser()).findFirst().get();
+        Assert.assertEquals(team.getRole(), "advanced_tester");
+        Assert.assertEquals(team.getName(), "team1");
+    }
 }

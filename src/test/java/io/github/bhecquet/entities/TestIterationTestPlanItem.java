@@ -560,4 +560,30 @@ public class TestIterationTestPlanItem extends SquashTMTest {
         GetRequest getRequest = (GetRequest) createServerMock("GET", "/iteration-test-plan-items/4", 404, ITERATION_TEST_PLAN_ITEM_REPLY_DATA, "request");
         IterationTestPlanItem.get(4);
     }
+
+    private IterationTestPlanItem itemWithStatus(String status, String assignedTo) {
+        return IterationTestPlanItem.fromJson(new JSONObject("{\"_type\":\"test-plan-item\",\"id\":1,\"execution_status\":\"" + status + "\"," +
+                "\"assigned_to\":" + (assignedTo == null ? "null" : "\"" + assignedTo + "\"") + "," +
+                "\"_links\":{\"self\":{\"href\":\"https://localhost:4321/iteration-test-plan-items/1\"}}}"));
+    }
+
+    @Test
+    public void testIsExecuted() {
+        Assert.assertTrue(itemWithStatus("SUCCESS", null).isExecuted());
+        Assert.assertTrue(itemWithStatus("FAILURE", null).isExecuted());
+        Assert.assertTrue(itemWithStatus("UNTESTABLE", null).isExecuted());
+    }
+
+    @Test
+    public void testIsNotExecuted() {
+        Assert.assertFalse(itemWithStatus("READY", null).isExecuted());
+        Assert.assertFalse(IterationTestPlanItem.fromJson(new JSONObject("{\"_type\":\"test-plan-item\",\"id\":1," +
+                "\"_links\":{\"self\":{\"href\":\"https://localhost:4321/iteration-test-plan-items/1\"}}}")).isExecuted());
+    }
+
+    @Test
+    public void testAssignedTo() {
+        Assert.assertEquals(itemWithStatus("READY", "S091309").getAssignedTo(), "S091309");
+        Assert.assertEquals(itemWithStatus("READY", null).getAssignedTo(), "");
+    }
 }

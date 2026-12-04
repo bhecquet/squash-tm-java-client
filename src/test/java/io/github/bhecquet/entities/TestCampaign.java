@@ -992,4 +992,37 @@ public class TestCampaign extends SquashTMTest {
         project = new Project("https://localhost:4321/projects/14", "project", 14, "myProject");
         Campaign.getAll(project);
     }
+
+    @Test
+    public void testCampaignAuditFields() {
+        Campaign campaign = Campaign.fromJson(new JSONObject("{\"_type\":\"campaign\",\"id\":64,\"name\":\"c\",\"status\":\"UNDEFINED\",\"progress_status\":\"READY\"," +
+                "\"created_by\":\"S044411\",\"created_on\":\"2013-07-03T08:03:17.000+00:00\",\"last_modified_by\":\"S1\",\"last_modified_on\":\"2014-01-01T00:00:00.000+00:00\"," +
+                "\"actual_start_date\":\"2013-08-01T00:00:00.000+00:00\",\"actual_end_date\":null,\"_links\":{\"self\":{\"href\":\"" + SERVER_URL + "/campaigns/64\"}}}"));
+        Assert.assertEquals(campaign.getCreatedBy(), "S044411");
+        Assert.assertEquals(campaign.getCreatedOn(), "2013-07-03T08:03:17.000+00:00");
+        Assert.assertEquals(campaign.getLastModifiedBy(), "S1");
+        Assert.assertEquals(campaign.getStatus(), "UNDEFINED");
+        Assert.assertEquals(campaign.getProgressStatus(), "READY");
+        Assert.assertEquals(campaign.getActualStartDate(), "2013-08-01T00:00:00.000+00:00");
+    }
+
+    @Test
+    public void testCampaignProgress() {
+        createServerMock("GET", "/campaigns/64/iterations", 200, "{\"_embedded\":{\"iterations\":[{\"_type\":\"iteration\",\"id\":21,\"name\":\"it\"," +
+                "\"_links\":{\"self\":{\"href\":\"" + SERVER_URL + "/iterations/21\"}}}]},\"_links\":{},\"page\":{\"size\":20,\"totalElements\":1,\"totalPages\":1,\"number\":0}}");
+        createServerMock("GET", "/iterations/21/test-plan?sort=id", 200, "{\"_embedded\":{\"test-plan\":[" +
+                planItem(1, "SUCCESS", "A1") + "," + planItem(2, "READY", "") + "," + planItem(3, "FAILURE", "A2") + "]},\"_links\":{},\"page\":{\"size\":20,\"totalElements\":3,\"totalPages\":1,\"number\":0}}");
+
+        Campaign campaign = new Campaign(SERVER_URL + "/campaigns/64", "campaign", 64, "c");
+        Assert.assertEquals(campaign.getTestPlanItemCount(), 3);
+        Assert.assertEquals(campaign.getExecutedItemCount(), 2);
+        Assert.assertEquals(campaign.getExecutors().size(), 2);
+        Assert.assertTrue(campaign.getExecutors().contains("A1"));
+        Assert.assertFalse(campaign.isCompleted());
+    }
+
+    private String planItem(int id, String status, String executedBy) {
+        return "{\"_type\":\"test-plan-item\",\"id\":" + id + ",\"execution_status\":\"" + status + "\",\"last_executed_by\":\"" + executedBy + "\",\"assigned_to\":\"" + executedBy + "\"," +
+                "\"_links\":{\"self\":{\"href\":\"" + SERVER_URL + "/test-plan-items/" + id + "\"}}}";
+    }
 }

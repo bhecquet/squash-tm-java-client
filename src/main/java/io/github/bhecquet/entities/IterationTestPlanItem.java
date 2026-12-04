@@ -24,6 +24,18 @@ public class IterationTestPlanItem extends Entity {
     private String status;
     private TestSuite testSuite;
     private String lastExecutedBy;
+    private String assignedTo = "";
+
+    public String getAssignedTo() {
+        return assignedTo;
+    }
+
+    /**
+     * @return true if the item has been executed (status is neither empty nor READY)
+     */
+    public boolean isExecuted() {
+        return status != null && !status.isEmpty() && !"READY".equals(status);
+    }
     private String lastExecutedOn;
     private List<Execution> executions;
 
@@ -98,6 +110,7 @@ public class IterationTestPlanItem extends Entity {
         status = json.optString(FIELD_EXECUTION_STATUS, "");
         lastExecutedBy = json.optString(FIELD_LAST_EXECUTED_BY, "");
         lastExecutedOn = json.optString(FIELD_LAST_EXECUTED_ON, "");
+        assignedTo = json.optString("assigned_to", "");
 
         try {
             for (JSONObject jsonExecution : (List<JSONObject>) json.getJSONArray(FIELD_EXECUTIONS).toList()) {

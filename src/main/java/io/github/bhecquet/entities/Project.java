@@ -26,14 +26,81 @@ public class Project extends Entity {
 
     public static final String TYPE_PROJECT = "project";
 
+    public static final String PERMISSIONS_URL = "/permissions";
+
+    private String label = "";
+    private String description = "";
+
     public Project(String url, String type, int id, String name) {
         super(url, type, id, name);
     }
 
-
+    /**
+     * Reads label and description of the project.
+     * Squash REST API does not provide creation date, creator or last modification date for projects
+     */
     @Override
     public void completeDetails() {
-        throw new NotImplementedException();
+        try {
+            completeDetails(getJSonResponse(buildGetRequest(url)));
+        } catch (UnirestException e) {
+            throw new SquashTmException(String.format("Cannot get details of project %s", name), e);
+        }
+    }
+
+    void completeDetails(JSONObject json) {
+        label = json.optString("label", "");
+        description = json.optString("description", "");
+    }
+
+    public String getLabel() {
+        return label;
+    }
+
+    /**
+     * @return the project description (HTML as stored in Squash)
+     */
+    public String getDescription() {
+        return description;
+    }
+
+    /**
+     * @return number of test cases of the project
+     */
+    public int getTestCaseCount() {
+        try {
+            JSONObject json = getJSonResponse(buildGetRequest(String.format("%s%s/%d/%s?size=1", apiRootUrl, PROJECTS_URL, id, TEST_CASES_URL)));
+            return json.getJSONObject("page").getInt("totalElements");
+        } catch (UnirestException | JSONException e) {
+            throw new SquashTmException(String.format("Cannot get test case count of project %s", name), e);
+        }
+    }
+
+    /**
+     * Returns users and teams having a profile (role) on this project.
+     * These are members, not necessarily contributors
+     */
+    @SuppressWarnings("unchecked")
+    public List<ProjectMember> getMembers() {
+        try {
+            JSONObject json = getJSonResponse(buildGetRequest(url + PERMISSIONS_URL));
+            List<ProjectMember> members = new ArrayList<>();
+            JSONObject content = json.optJSONObject("content");
+            if (content == null) {
+                return members;
+            }
+            for (String role : content.keySet()) {
+                for (JSONObject memberJson : (List<JSONObject>) content.getJSONArray(role).toList()) {
+                    members.add(new ProjectMember(role,
+                            memberJson.getString(FIELD_TYPE),
+                            memberJson.getInt(FIELD_ID),
+                            memberJson.optString("login", memberJson.optString(FIELD_NAME, ""))));
+                }
+            }
+            return members;
+        } catch (UnirestException | JSONException e) {
+            throw new SquashTmException(String.format("Cannot get members of project %s", name), e);
+        }
     }
 
     /**
@@ -91,11 +158,13 @@ public class Project extends Entity {
 
     public static Project fromJson(JSONObject json) {
         try {
-            return new Project(
+            Project project = new Project(
                     json.getJSONObject("_links").getJSONObject("self").getString("href"),
                     json.getString(FIELD_TYPE),
                     json.getInt(FIELD_ID),
                     json.getString(FIELD_NAME));
+            project.completeDetails(json);
+            return project;
         } catch (JSONException e) {
             throw new SquashTmException(String.format("Cannot create Project from JSON [%s] data: %s", json.toString(), e.getMessage()));
         }

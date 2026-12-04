@@ -94,6 +94,8 @@ public abstract class Entity {
                 return RequirementFolder.fromJson(json);
             } else if (TYPE_REQUIREMENT.equals(type) || TYPE_REQUIREMENT_HIGH_LEVEL.equals(type)) {
                 return Requirement.fromJson(json);
+            } else if ("user".equals(type)) {
+                return User.fromJson(json);
             } else {
                 return null;
             }

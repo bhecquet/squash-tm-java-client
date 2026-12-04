@@ -13,6 +13,9 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.stream.Collectors;
 import java.util.concurrent.ConcurrentHashMap;
 
 public class Campaign extends Entity {
@@ -38,7 +41,79 @@ public class Campaign extends Entity {
     private String actualEndDate;
     private List<Iteration> iterations;
     private String path;
+    private String createdBy = "";
+    private String createdOn = "";
+    private String lastModifiedBy = "";
+    private String lastModifiedOn = "";
+    private String status = "";
+    private String progressStatus = "";
 
+    public String getCreatedBy() {
+        return createdBy;
+    }
+
+    public String getCreatedOn() {
+        return createdOn;
+    }
+
+    public String getLastModifiedBy() {
+        return lastModifiedBy;
+    }
+
+    public String getLastModifiedOn() {
+        return lastModifiedOn;
+    }
+
+    public String getStatus() {
+        return status;
+    }
+
+    public String getProgressStatus() {
+        return progressStatus;
+    }
+
+    /**
+     * @return all test plan items of all iterations of this campaign
+     */
+    public List<IterationTestPlanItem> getAllTestPlanItems() {
+        List<IterationTestPlanItem> items = new ArrayList<>();
+        for (Iteration iteration : getIterations()) {
+            items.addAll(iteration.getTestPlan());
+        }
+        return items;
+    }
+
+    /**
+     * @return number of test cases planned in the campaign's iterations
+     */
+    public int getTestPlanItemCount() {
+        return getAllTestPlanItems().size();
+    }
+
+    /**
+     * @return number of planned test cases that have been executed (status other than READY)
+     */
+    public int getExecutedItemCount() {
+        return (int) getAllTestPlanItems().stream().filter(IterationTestPlanItem::isExecuted).count();
+    }
+
+    /**
+     * @return logins of the users who executed at least one test case of the campaign
+     */
+    public Set<String> getExecutors() {
+        return getAllTestPlanItems().stream()
+                .map(IterationTestPlanItem::getLastExecutedBy)
+                .filter(s -> s != null && !s.isEmpty())
+                .collect(Collectors.toCollection(TreeSet::new));
+    }
+
+    /**
+     * @return true if the plan is not empty and every test case has been executed
+     */
+    public boolean isCompleted() {
+        List<IterationTestPlanItem> items = getAllTestPlanItems();
+        return !items.isEmpty() && items.stream().allMatch(IterationTestPlanItem::isExecuted);
+    }
     public Campaign(int id) {
         super("", "campaign", id, null);
     }
@@ -264,6 +339,12 @@ public class Campaign extends Entity {
         actualStartDate = json.optString(FIELD_ACTUAL_START_DATE, "");
         actualEndDate = json.optString(FIELD_ACTUAL_END_DATE, "");
         path = json.optString(FIELD_PATH, "");
+        createdBy = json.optString("created_by", "");
+        createdOn = json.optString("created_on", "");
+        lastModifiedBy = json.optString("last_modified_by", "");
+        lastModifiedOn = json.optString("last_modified_on", "");
+        status = json.optString("status", "");
+        progressStatus = json.optString("progress_status", "");
 
 
         try {
