@@ -9,14 +9,9 @@ import kong.unirest.core.json.JSONObject;
 
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.TreeSet;
-import java.util.stream.Collectors;
+import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Collectors;
 
 public class Campaign extends Entity {
 
@@ -114,6 +109,7 @@ public class Campaign extends Entity {
         List<IterationTestPlanItem> items = getAllTestPlanItems();
         return !items.isEmpty() && items.stream().allMatch(IterationTestPlanItem::isExecuted);
     }
+
     public Campaign(int id) {
         super("", "campaign", id, null);
     }
@@ -346,7 +342,7 @@ public class Campaign extends Entity {
         status = json.optString("status", "");
         progressStatus = json.optString("progress_status", "");
 
-
+        iterations = new ArrayList<>();
         try {
             for (JSONObject jsonIteration : (List<JSONObject>) json.getJSONArray(FIELD_ITERATIONS).toList()) {
                 iterations.add(Iteration.fromJson(jsonIteration));
